@@ -14,20 +14,23 @@ for fam in families:
         error[fam].append(Error)
         if i == 0:
             print("Error          hmin           r       ")
-            print("%2.8e %2.8e %2.8f"%(error[fam][-1], 1./N[i], 0))
-        if i > 0:
-            print("%2.8e %2.8e %2.8f"%(error[fam][-1], 1./N[i], log(error[fam][-1]/error[fam][-2])/log(N[i-1]/N[i])))
+            print("%2.8e %2.8e %2.8f" % (error[fam][-1], 1. / N[i], 0))
+        else:
+            # Compute the convergence rate between successive refinements.
+            # Guard against log(0) when the error has converged to machine
+            # precision (a zero error would otherwise raise a math domain
+            # error / produce a NaN).
+            prev_err = error[fam][-2]
+            curr_err = error[fam][-1]
+            if prev_err > 0 and curr_err > 0:
+                r = log(curr_err / prev_err) / log(N[i - 1] / float(N[i]))
+            else:
+                r = 0
+            print("%2.8e %2.8e %2.8f" % (curr_err, 1. / N[i], r))
 
-plt.figure(figsize=(6, 4))
-for basis, col in zip(families, 'rbgy'):
-    plt.semilogy(N, error[basis], col, linewidth=2)
-plt.title('Convergence of Poisson solvers 1D')
-#plt.title('Convergence of Helmholtz solvers 1D')
-#plt.title('Convergence of Biharmonic solvers 1D')
-plt.xlabel('Number of dofs')
-plt.ylabel('Error norm')
-plt.legend(families)
-#plt.text(35, 1e-3, r'With manufactured solution')
-#plt.text(40, 5e-5, r'$u=\sin(4\pi x)(1-x^2)$')
-plt.savefig('poisson1D_errornorm.png')
+    plt.loglog(N, error[fam], label=fam)
+
+plt.legend()
+plt.xlabel('N')
+plt.ylabel('Error')
 plt.show()
